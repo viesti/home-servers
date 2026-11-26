@@ -1,0 +1,34 @@
+{
+	email {$ACME_EMAIL}
+	acme_ca {$ACME_CA:https://acme-v02.api.letsencrypt.org/directory}
+}
+
+*.{{ host.data.domain }} {
+	tls {
+		dns joker {
+			username {env.JOKER_USERNAME}
+			password {env.JOKER_PASSWORD}
+		}
+		# The LAN resolver serves its own records for {{ host.data.domain }}, so the
+		# propagation check asks public resolvers instead
+		resolvers 1.1.1.1 9.9.9.9
+	}
+{%- for app, conf in host.data.apps.items() %}
+{%- set port = conf.port if conf is mapping else conf %}
+{%- set paths = conf.get("paths", {}) if conf is mapping else {} %}
+	@{{ app }} host {{ app }}.{{ host.data.domain }}
+	handle @{{ app }} {
+{%- for prefix, path_port in paths.items() %}
+		handle_path {{ prefix }}/* {
+			reverse_proxy localhost:{{ path_port }}
+		}
+{%- endfor %}
+		handle {
+			reverse_proxy localhost:{{ port }}
+		}
+	}
+{% endfor %}
+	handle {
+		abort
+	}
+}

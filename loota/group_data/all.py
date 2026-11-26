@@ -1,0 +1,27 @@
+domain = "loota.tiuhti.net"
+
+# Subdomain of `domain` mapped to the localhost port the app listens on. A dict
+# entry also maps path prefixes to other ports, and Caddy strips the prefix
+apps = {
+    "mine-valley": {
+        "port": 3000,
+        "paths": {
+            "/polku": 4777,
+            "/shadow": 9630,
+        },
+    },
+}
+
+# The Joker plugin is built against this Caddy version; upgrade only after
+# checking the plugin supports the new one
+caddy_version = "v2.10.2"
+
+# A commit on main after v0.0.5; the tag predates the split into libdns-joker
+joker_plugin = "github.com/samliddicott/caddy-dns-joker"
+joker_plugin_rev = "267d0ad7f86148d43c22d56948ae45dfcdf7235c"
+
+go_version = "1.26.11"
+go_sha256 = "9849f4e04ee35303714e34fbc3ac8ab44ea3e448a95aa182f91e3b9b79c710ec"
+
+xcaddy_version = "v0.4.5"
+govulncheck_version = "v1.9.0"
