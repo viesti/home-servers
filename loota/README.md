@@ -12,7 +12,17 @@ changed.
 
 ## Files
 
-- deploy.py lists the operations pyinfra runs on Loota.
+- deploy.py calls the deploy stages in order. Each stage is a module under tasks/, and pyinfra
+  prints its operations under the stage's name:
+  - tasks/caddy_user.py creates the `caddy` user and installs caddy.env and the systemd unit.
+  - tasks/toolchain.py installs Go, xcaddy and govulncheck.
+  - tasks/caddy_build.py builds Caddy with the Joker plugin and runs govulncheck on it.
+  - tasks/caddy_config.py validates the new binary and Caddyfile, then puts both live.
+  - tasks/service.py restarts or reloads Caddy.
+  - tasks/firewall.py opens ports 80 and 443 in ufw.
+  - tasks/layout.py derives the paths on Loota from the pinned versions.
+
+  pyinfra imports tasks/ from the current directory, so run it from this directory.
 - inventory.py names the host and the SSH user (`kimmo`). The SSH port and key come from
   ~/.ssh/config.
 - group_data/all.py holds the domain, the app list and the pinned versions.
