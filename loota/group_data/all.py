@@ -10,6 +10,13 @@ apps = {
             "/shadow": 9630,
         },
     },
+    "roboland": {
+        "port": 3100,
+        "paths": {
+            "/polku": 4877,
+            "/shadow": 9730,
+        },
+    },
 }
 
 # The Joker plugin is built against this Caddy version; upgrade only after

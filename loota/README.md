@@ -44,6 +44,13 @@ apps = {
             "/shadow": 9630,
         },
     },
+    "roboland": {
+        "port": 3100,
+        "paths": {
+            "/polku": 4877,
+            "/shadow": 9730,
+        },
+    },
 }
 ```
 
@@ -97,6 +104,7 @@ In Policy Table → DNS:
 
 - Host record `loota.tiuhti.net` → Loota's IP
 - Alias record `mine-valley.loota.tiuhti.net` → `loota.tiuhti.net`
+- Alias record `roboland.loota.tiuhti.net` → `loota.tiuhti.net`
 
 ## Deploy
 
