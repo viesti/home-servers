@@ -16,6 +16,7 @@ def firewall():
         commands=[HTTPS_RULE],
         _if=lambda: (
             host.get_fact(Which, command="ufw") is not None
-            and HTTPS_RULE not in host.get_fact(Command, command="ufw show added")
+            and HTTPS_RULE
+            not in host.get_fact(Command, command="ufw show added", _sudo=True)
         ),
     )
