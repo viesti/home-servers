@@ -17,6 +17,13 @@ apps = {
             "/shadow": 9730,
         },
     },
+    "monster-boss": {
+        "port": 3200,
+        "paths": {
+            "/polku": 4977,
+            "/shadow": 9830,
+        },
+    },
 }
 
 # The Joker plugin is built against this Caddy version; upgrade only after
