@@ -24,6 +24,13 @@ apps = {
             "/shadow": 9830,
         },
     },
+    "witch-maker": {
+        "port": 3300,
+        "paths": {
+            "/polku": 5077,
+            "/shadow": 9930,
+        },
+    },
 }
 
 # The Joker plugin is built against this Caddy version; upgrade only after
