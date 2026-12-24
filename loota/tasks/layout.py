@@ -10,6 +10,7 @@ LOCAL_ROOT = Path(__file__).resolve().parent.parent
 BUILD_ROOT = "/opt/caddy-build"
 CADDYFILE = "/etc/caddy/Caddyfile"
 ENV_FILE = "/etc/caddy/caddy.env"
+WWW_ROOT = "/var/www/loota"
 
 
 @dataclass(frozen=True)

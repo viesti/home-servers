@@ -1,0 +1,7 @@
+{%- set cockpit = host.data.apps["cockpit"] -%}
+{%- set cockpit_port = cockpit.port if cockpit is mapping else cockpit -%}
+[Socket]
+ListenStream=
+ListenStream=127.0.0.1:{{ cockpit_port }}
+ListenStream=[::1]:{{ cockpit_port }}
+FreeBind=yes

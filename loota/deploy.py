@@ -8,6 +8,7 @@ from pyinfra import config, host
 from tasks.caddy_build import caddy_build
 from tasks.caddy_config import caddy_config
 from tasks.caddy_user import caddy_user
+from tasks.cockpit import cockpit
 from tasks.firewall import firewall
 from tasks.layout import LOCAL_ROOT, layout
 from tasks.service import service
@@ -25,4 +26,5 @@ toolchain(lay)
 caddy_build(lay)
 binary, conf = caddy_config(lay)
 service(unit=unit, env=env, binary=binary, conf=conf)
+cockpit()
 firewall()

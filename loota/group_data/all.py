@@ -1,7 +1,8 @@
 domain = "loota.tiuhti.net"
 
 # Subdomain of `domain` mapped to the localhost port the app listens on. A dict
-# entry also maps path prefixes to other ports, and Caddy strips the prefix
+# entry also maps path prefixes to other ports (Caddy strips the prefix), and
+# can set `"index": False` to omit the app from the index page at `domain`
 apps = {
     "mine-valley": {
         "port": 3000,
@@ -16,6 +17,7 @@ apps = {
             "/polku": 4877,
             "/shadow": 9730,
         },
+        "index": False,
     },
     "monster-boss": {
         "port": 3200,
@@ -31,6 +33,14 @@ apps = {
             "/shadow": 9930,
         },
     },
+    "cockpit": 9090,
+}
+
+# Inbound ufw rules keyed by name (also saved as the ufw rule comment). An entry
+# is a port, a list of ports, or a dict with `port` or `ports`, optional `proto`
+# (default "tcp"), and optional `action` (default "allow")
+firewall_rules = {
+    "caddy": {"ports": [80, 443], "proto": "tcp"},
 }
 
 # The Joker plugin is built against this Caddy version; upgrade only after

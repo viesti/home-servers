@@ -3,7 +3,7 @@
 	acme_ca {$ACME_CA:https://acme-v02.api.letsencrypt.org/directory}
 }
 
-*.{{ host.data.domain }} {
+(joker_tls) {
 	tls {
 		dns joker {
 			username {env.JOKER_USERNAME}
@@ -13,6 +13,16 @@
 		# propagation check asks public resolvers instead
 		resolvers 1.1.1.1 9.9.9.9
 	}
+}
+
+{{ host.data.domain }} {
+	import joker_tls
+	root * {{ www_root }}
+	file_server
+}
+
+*.{{ host.data.domain }} {
+	import joker_tls
 {%- for app, conf in host.data.apps.items() %}
 {%- set port = conf.port if conf is mapping else conf %}
 {%- set paths = conf.get("paths", {}) if conf is mapping else {} %}

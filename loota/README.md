@@ -1,9 +1,10 @@
 # Loota reverse proxy
 
-Caddy runs on Loota (Linux Mint, amd64) as a systemd service and proxies `<app>.loota.tiuhti.net`
-to apps that listen on plain HTTP on localhost. Caddy gets one wildcard certificate for
-`*.loota.tiuhti.net` from Let's Encrypt through a DNS-01 challenge against Joker's Dynamic DNS
-API. The names resolve only in the LAN (UniFi DNS). Certificate Transparency logs show only the
+Caddy runs on Loota (Linux Mint, amd64) as a systemd service, serves a simple service index page at
+`loota.tiuhti.net`, and proxies `<app>.loota.tiuhti.net` to apps (including Cockpit) that listen on
+plain HTTP on localhost. Caddy gets certificates for `loota.tiuhti.net` and `*.loota.tiuhti.net`
+from Let's Encrypt through a DNS-01 challenge against Joker's Dynamic DNS API. The names resolve
+only in the LAN (UniFi DNS). Certificate Transparency logs show only `loota.tiuhti.net` and the
 wildcard name, so the app names stay private.
 
 [pyinfra](https://docs.pyinfra.com/en/3.x/) does the whole setup from the Mac: it builds Caddy on
@@ -17,16 +18,24 @@ changed.
   - tasks/caddy_user.py creates the `caddy` user and installs caddy.env and the systemd unit.
   - tasks/toolchain.py installs Go, xcaddy and govulncheck.
   - tasks/caddy_build.py builds Caddy with the Joker plugin and runs govulncheck on it.
-  - tasks/caddy_config.py validates the new binary and Caddyfile, then puts both live.
+  - tasks/caddy_config.py renders the index page, validates the new binary and Caddyfile, then puts
+    both live.
   - tasks/service.py restarts or reloads Caddy.
-  - tasks/firewall.py opens ports 80 and 443 in ufw.
+  - tasks/cockpit.py installs /etc/cockpit/cockpit.conf and binds cockpit.socket to loopback only.
+  - tasks/firewall.py opens the ports configured in group_data/all.py in ufw.
   - tasks/layout.py derives the paths on Loota from the pinned versions.
 
   pyinfra imports tasks/ from the current directory, so run it from this directory.
 - inventory.py names the host and the SSH user (`kimmo`). The SSH port and key come from
   ~/.ssh/config.
-- group_data/all.py holds the domain, the app list and the pinned versions.
-- templates/Caddyfile.j2 renders /etc/caddy/Caddyfile from the app list.
+- group_data/all.py holds the domain, the app list, the firewall rules and the pinned versions.
+- templates/Caddyfile.j2 renders /etc/caddy/Caddyfile from the domain and app list.
+- templates/index.html.j2 renders /var/www/loota/index.html listing the indexed services at
+  https://loota.tiuhti.net.
+- templates/cockpit.conf.j2 renders /etc/cockpit/cockpit.conf so Cockpit accepts proxied requests
+  from Caddy over localhost.
+- templates/cockpit-listen.conf.j2 renders /etc/systemd/system/cockpit.socket.d/listen.conf to
+  bind cockpit.socket strictly to loopback (127.0.0.1 and ::1).
 - files/caddy.service is installed as /etc/systemd/system/caddy.service.
 - caddy.env.example is the template for caddy.env, which holds the Joker credentials and is
   gitignored.
@@ -65,10 +74,11 @@ Each entry becomes `<name>.loota.tiuhti.net` → `localhost:<port>`. Any other n
 `loota.tiuhti.net` is aborted. To add an app, add an entry and an alias record in UniFi, then
 deploy. The wildcard certificate already covers the new name.
 
-An entry is either a port (`"name": 3000`) or a dict with `port` and optional `paths`. Each path
-prefix is proxied to its own localhost port with the prefix removed, so `/polku/sessions` reaches
-`localhost:4777/sessions`. Every other path goes to `port`. The app itself can no longer serve
-anything under those prefixes.
+An entry is either a port (`"name": 3000`) or a dict with `port`, optional `paths`, and optional
+`index` (`True` by default; set `"index": False` to omit the app from the index page at
+`https://loota.tiuhti.net`). Each path prefix is proxied to its own localhost port with the prefix
+removed, so `/polku/sessions` reaches `localhost:4777/sessions`. Every other path goes to `port`.
+The app itself can no longer serve anything under those prefixes.
 
 The clients of the extra servers must be given the prefixed URL:
 
@@ -77,6 +87,39 @@ The clients of the extra servers must be given the prefixed URL:
   origin, Polku answers POST requests with 403.
 - shadow-cljs: `:devtools {:devtools-url "https://mine-valley.loota.tiuhti.net/shadow"}` in the
   build. The client then opens its websocket to `wss://mine-valley.loota.tiuhti.net/shadow/api/remote-relay`.
+
+## Cockpit
+
+`https://cockpit.loota.tiuhti.net` proxies to Cockpit on `localhost:9090` (`"cockpit": 9090` in
+`apps`), so port 9090 does not need to be opened in ufw. `tasks/cockpit.py` writes:
+
+- `/etc/cockpit/cockpit.conf` with `Origins` for `cockpit.loota.tiuhti.net`,
+  `ProtocolHeader = X-Forwarded-Proto`, `ForwardedForHeader = X-Forwarded-For` and
+  `AllowUnencrypted = true`,
+- `/etc/systemd/system/cockpit.socket.d/listen.conf` binding `cockpit.socket` strictly to
+  `127.0.0.1:9090` and `[::1]:9090` so external clients cannot bypass Caddy or spoof forwarded
+  headers even if ufw is off,
+
+and restarts `cockpit.socket` / `cockpit.service` when active and changed.
+
+## Firewall
+
+Inbound ufw rules are listed in group_data/all.py:
+
+```python
+firewall_rules = {
+    "caddy": {"ports": [80, 443], "proto": "tcp"},
+}
+```
+
+Each key names the rule and is saved as its ufw comment. An entry is a port (`9090`), a list of
+ports (`[80, 443]`), a port range (`"6000:6010"`), or a dict with `port` or `ports`, optional
+`proto` (`"tcp"` by default, or `"udp"` / `"any"`), and optional `action` (`"allow"` by default,
+or `"limit"`, `"deny"`, `"reject"`). Multiport and range rules require `"tcp"` or `"udp"`.
+
+If ufw is installed, the deploy adds any configured rule that `ufw show added` does not list yet.
+Removing an entry from `firewall_rules` does not delete the existing rule from ufw; remove it by
+hand with `sudo ufw delete ...` if needed.
 
 ## Prerequisites
 
@@ -88,8 +131,9 @@ Sudo on Loota answers in Finnish (`sudo: vaaditaan salasana`), and pyinfra does 
 that wording as a password prompt. The deploy command therefore passes `--use-sudo-password`,
 which makes pyinfra ask for the password up front.
 
-Ports 80 and 443 must be free on Loota. If ufw is installed, the deploy adds a rule that
-allows them. Without that rule, ufw drops the packets and HTTPS requests time out.
+Ports 80 and 443 must be free on Loota. If ufw is installed, the deploy adds the rules configured
+in `firewall_rules` (ports 80 and 443 for Caddy). Without those rules, ufw drops the packets and
+requests time out.
 
 ## Joker
 
@@ -113,6 +157,8 @@ In Policy Table → DNS:
 - Alias record `mine-valley.loota.tiuhti.net` → `loota.tiuhti.net`
 - Alias record `roboland.loota.tiuhti.net` → `loota.tiuhti.net`
 - Alias record `monster-boss.loota.tiuhti.net` → `loota.tiuhti.net`
+- Alias record `witch-maker.loota.tiuhti.net` → `loota.tiuhti.net`
+- Alias record `cockpit.loota.tiuhti.net` → `loota.tiuhti.net`
 
 ## Deploy
 
@@ -133,13 +179,15 @@ The deploy is idempotent. In order, it:
    file already exists, and checks that it contains `dns.providers.joker`,
 4. runs govulncheck on a new binary. It prints the summary line and writes the full report next
    to the binary. Findings do not fail the deploy.
-5. renders the Caddyfile to /etc/caddy/Caddyfile.new and runs `caddy validate` on it with the
-   new binary, as the `caddy` user with caddy.env loaded,
+5. installs `/var/www/loota/index.html`, renders the Caddyfile to /etc/caddy/Caddyfile.new and
+   runs `caddy validate` on it with the new binary, as the `caddy` user with caddy.env loaded,
 6. points /usr/local/bin/caddy at the new binary and installs the Caddyfile,
 7. restarts Caddy if the binary, the unit or caddy.env changed. Otherwise it reloads Caddy if the
    Caddyfile changed.
-8. adds the ufw rule `allow 80,443/tcp` if ufw is installed and `ufw show added` does not list
-   that rule yet.
+8. installs `/etc/cockpit/cockpit.conf` and `/etc/systemd/system/cockpit.socket.d/listen.conf`
+   (loopback-only bind) and restarts `cockpit.socket` / `cockpit.service` if active,
+9. adds each ufw rule from `firewall_rules` in group_data/all.py if ufw is installed and
+   `ufw show added` does not list that rule yet.
 
 If validation fails, the deploy stops at step 5. The live binary, the Caddyfile and the running
 service stay as they were.

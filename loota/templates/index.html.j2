@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ host.data.domain }}</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 36rem;
+      margin: 4rem auto;
+      padding: 0 1.25rem;
+      line-height: 1.6;
+    }
+    h1 { font-size: 1.5rem; margin-bottom: 1.25rem; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li { margin: 0.5rem 0; }
+    a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+  </style>
+</head>
+<body>
+  <h1>{{ host.data.domain }}</h1>
+  <ul>
+{%- for app, conf in host.data.apps.items() %}
+{%- if not (conf is mapping) or conf.get("index", True) %}
+    <li><a href="https://{{ app }}.{{ host.data.domain }}">{{ app }}.{{ host.data.domain }}</a></li>
+{%- endif %}
+{%- endfor %}
+  </ul>
+</body>
+</html>
