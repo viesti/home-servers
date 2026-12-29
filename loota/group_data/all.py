@@ -17,7 +17,6 @@ apps = {
             "/polku": 4877,
             "/shadow": 9730,
         },
-        "index": False,
     },
     "monster-boss": {
         "port": 3200,
