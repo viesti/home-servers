@@ -158,6 +158,7 @@ In Policy Table → DNS:
 - Alias record `roboland.loota.tiuhti.net` → `loota.tiuhti.net`
 - Alias record `monster-boss.loota.tiuhti.net` → `loota.tiuhti.net`
 - Alias record `witch-maker.loota.tiuhti.net` → `loota.tiuhti.net`
+- Alias record `christmas-gnomes.loota.tiuhti.net` → `loota.tiuhti.net`
 - Alias record `cockpit.loota.tiuhti.net` → `loota.tiuhti.net`
 
 ## Deploy

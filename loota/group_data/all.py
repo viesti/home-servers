@@ -32,6 +32,13 @@ apps = {
             "/shadow": 9930,
         },
     },
+    "christmas-gnomes": {
+        "port": 3400,
+        "paths": {
+            "/polku": 5177,
+            "/shadow": 10030,
+        },
+    },
     "cockpit": 9090,
 }
 
