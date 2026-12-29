@@ -24,7 +24,8 @@
 *.{{ host.data.domain }} {
 	import joker_tls
 {%- for app, conf in host.data.apps.items() %}
-{%- set port = conf.port if conf is mapping else conf %}
+{%- set root = conf.get("root") if conf is mapping else none %}
+{%- set port = conf.port if conf is mapping and not root else conf %}
 {%- set paths = conf.get("paths", {}) if conf is mapping else {} %}
 	@{{ app }} host {{ app }}.{{ host.data.domain }}
 	handle @{{ app }} {
@@ -34,7 +35,12 @@
 		}
 {%- endfor %}
 		handle {
+{%- if root %}
+			root * {{ root }}
+			file_server
+{%- else %}
 			reverse_proxy localhost:{{ port }}
+{%- endif %}
 		}
 	}
 {% endfor %}

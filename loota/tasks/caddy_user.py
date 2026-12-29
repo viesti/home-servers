@@ -1,9 +1,12 @@
 """Creates the caddy user and installs the files Caddy reads before it starts."""
 
+from pyinfra import host
 from pyinfra.api import deploy
 from pyinfra.operations import files, server
 
 from tasks.layout import ENV_FILE, LOCAL_ROOT
+
+HOME_PREFIXES = ("/home/", "/root/", "/run/user/")
 
 
 @deploy("Caddy user and files")
@@ -31,11 +34,18 @@ def caddy_user():
         mode="0600",
     )
 
-    unit = files.put(
+    home_roots = [
+        conf["root"]
+        for conf in host.data.apps.values()
+        if isinstance(conf, dict) and conf.get("root", "").startswith(HOME_PREFIXES)
+    ]
+
+    unit = files.template(
         name="systemd unit",
-        src=str(LOCAL_ROOT / "files/caddy.service"),
+        src=str(LOCAL_ROOT / "templates/caddy.service.j2"),
         dest="/etc/systemd/system/caddy.service",
         mode="0644",
+        home_roots=home_roots,
     )
 
     return env, unit

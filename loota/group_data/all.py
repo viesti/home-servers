@@ -1,8 +1,9 @@
 domain = "loota.tiuhti.net"
 
-# Subdomain of `domain` mapped to the localhost port the app listens on. A dict
-# entry also maps path prefixes to other ports (Caddy strips the prefix), and
-# can set `"index": False` to omit the app from the index page at `domain`
+# Subdomain of `domain` mapped to either the localhost port the app listens on
+# or a static file directory (`"root"`). A dict entry with `"port"` also maps
+# path prefixes to other ports (Caddy strips the prefix). Any dict entry can
+# set `"index": False` to omit the app from the index page at `domain`
 apps = {
     "mine-valley": {
         "port": 3000,
@@ -40,6 +41,7 @@ apps = {
         },
     },
     "cockpit": 9090,
+    "cubinion": {"root": "/home/kimmo/projects/cubinion"},
 }
 
 # Inbound ufw rules keyed by name (also saved as the ufw rule comment). An entry

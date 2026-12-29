@@ -36,7 +36,8 @@ changed.
   from Caddy over localhost.
 - templates/cockpit-listen.conf.j2 renders /etc/systemd/system/cockpit.socket.d/listen.conf to
   bind cockpit.socket strictly to loopback (127.0.0.1 and ::1).
-- files/caddy.service is installed as /etc/systemd/system/caddy.service.
+- templates/caddy.service.j2 renders /etc/systemd/system/caddy.service (enabling `ProtectHome=tmpfs`
+  with `BindReadOnlyPaths` when any static app lives under `/home`, `/root` or `/run/user`).
 - caddy.env.example is the template for caddy.env, which holds the Joker credentials and is
   gitignored.
 
@@ -74,9 +75,14 @@ Each entry becomes `<name>.loota.tiuhti.net` → `localhost:<port>`. Any other n
 `loota.tiuhti.net` is aborted. To add an app, add an entry and an alias record in UniFi, then
 deploy. The wildcard certificate already covers the new name.
 
-An entry is either a port (`"name": 3000`) or a dict with `port`, optional `paths`, and optional
-`index` (`True` by default; set `"index": False` to omit the app from the index page at
-`https://loota.tiuhti.net`). Each path prefix is proxied to its own localhost port with the prefix
+An entry is either a port (`"name": 3000`), a dict with `port` and optional `paths`, or a dict with
+`root` to serve static files directly with `file_server` (for example
+`"cubinion": {"root": "/home/kimmo/projects/cubinion"}`). Any dict entry can also set `"index": False`
+to omit the app from the index page at `https://loota.tiuhti.net`. When a `root` points inside
+`/home`, `/root` or `/run/user`, `caddy.service` switches to `ProtectHome=tmpfs` with a
+`BindReadOnlyPaths=-<root>` entry so only that directory is exposed read-only to Caddy; the
+directory and files should be readable by the `caddy` user (e.g. `o+rX`, default `0755`/`0644`).
+Each path prefix is proxied to its own localhost port with the prefix
 removed, so `/polku/sessions` reaches `localhost:4777/sessions`. Every other path goes to `port`.
 The app itself can no longer serve anything under those prefixes.
 
@@ -160,6 +166,7 @@ In Policy Table → DNS:
 - Alias record `witch-maker.loota.tiuhti.net` → `loota.tiuhti.net`
 - Alias record `christmas-gnomes.loota.tiuhti.net` → `loota.tiuhti.net`
 - Alias record `cockpit.loota.tiuhti.net` → `loota.tiuhti.net`
+- Alias record `cubinion.loota.tiuhti.net` → `loota.tiuhti.net`
 
 ## Deploy
 
